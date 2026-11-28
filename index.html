@@ -276,12 +276,13 @@ const DAYPLANS=[
 
 function defaults(){
   return {
-    profile:{name:'Fabio',age:35,height:183,weight:80,sex:'m',activity:1.55,goal:'recomp',level:'wieder',goalWeight:null,startDate:'2026-11-27',trainDays:[1,3,5],trainTime:'18:30',restSec:90,waterGoal:3000,glass:250,supplements:['Kreatin 5 g','Vitamin D3','Whey (nach dem Training)']},
+    profile:{name:'Fabio',age:35,height:183,weight:80,sex:'m',activity:1.55,goal:'recomp',level:'wieder',goalWeight:null,startDate:'2026-11-27',trainDays:[1,3,5],trainTime:'18:30',restSec:90,waterGoal:3000,glass:250,supps:suppDefaults('m')},
     workouts:[], body:[{id:uid(),date:today(),weight:80}], food:{}, customFoods:[], active:null,
   };
 }
 let fresh=false;
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaults();return Object.assign(def,d,{profile:Object.assign(def.profile,d.profile||{})});}}catch(e){}fresh=true;return defaults()}
+function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;return st}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaults();if(d.profile&&!d.profile.supps)delete def.profile.supps;return migrate(Object.assign(def,d,{profile:Object.assign(def.profile,d.profile||{})}));}}catch(e){}fresh=true;return defaults()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern hat nicht geklappt. Ist der Speicher voll?')}}
 
@@ -344,6 +345,21 @@ function startWorkout(day){
 }
 const e1rm=(w,r)=>w*(1+r/30);
 
+// ---------- Supplements ----------
+// Einnahmezeitpunkt je Supplement getrennt für Trainings- und Ruhetage ('' = an diesem Tag nicht).
+const SLOTS=[['morgens','Morgens · zum Frühstück'],['mittag','Mittags · zum Essen'],['snack','Nachmittags · als Snack'],['vor','Vor dem Training'],['nach','Direkt nach dem Training'],['abend','Abends · vor dem Schlafen']];
+const SLOTS_SHORT={morgens:'Morgens',mittag:'Mittags',snack:'Nachmittags',vor:'Vor Training',nach:'Nach Training',abend:'Abends'};
+function suppDefaults(sex){const w=sex==='w';return [
+  {id:'kreatin',name:'Kreatin',dose:'5 g',train:'nach',rest:'morgens',tip:'Jeden Tag, auch an Ruhetagen. Wichtig ist die Regelmässigkeit, nicht die Uhrzeit: am Trainingstag in den Shake, sonst zum Frühstück.'},
+  {id:'whey',name:'Whey Protein',dose:'30 g (1 Shake)',train:'nach',rest:'snack',tip:w?'Nach dem Training innert ca. 1 Stunde. An Ruhetagen als sättigender Snack, wenn das Protein knapp ist.':'Nach dem Training innert ca. 1 Stunde. An Ruhetagen als Snack, wenn das Protein knapp ist.'},
+  {id:'omega3',name:w?'Omega-3 (Algenöl)':'Omega-3',dose:'laut Packung',train:'mittag',rest:'mittag',tip:'Zu einer Mahlzeit mit etwas Fett, so wird es besser aufgenommen.'},
+  {id:'d3k2',name:'Vitamin D3 + K2',dose:'laut Packung',train:'morgens',rest:'morgens',tip:'Fettlöslich, darum zum Frühstück. Vor allem von Oktober bis März.'},
+  {id:'magnesium',name:'Magnesium',dose:'laut Packung',train:'abend',rest:'abend',tip:'Abends vor dem Schlafen, unterstützt Schlaf und Regeneration.'}]}
+function slotTimes(){const [h,m]=String(S.profile.trainTime||'18:30').split(':').map(Number),t=h*60+m,f=x=>{x=((x%1440)+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};return {morgens:'07:30',mittag:'12:30',snack:'16:00',vor:f(t-30),nach:f(Math.round((t+75)/15)*15),abend:'22:00'}}
+function isTrainDate(d){const f=S.food[d];if(S.active&&S.active.date===d)return true;if(S.workouts.some(w=>w.done&&w.date===d))return true;if(f&&f.dayType)return f.dayType==='train';if(d<S.profile.startDate)return false;return S.profile.trainDays.includes((parse(d).getDay()+6)%7)}
+function suppsFor(d,slot){const k=isTrainDate(d)?'train':'rest';return (S.profile.supps||[]).filter(x=>x[k]===slot)}
+const suppLabel=x=>x.name+(x.dose&&!/packung/i.test(x.dose)?' '+x.dose:'');
+
 // ---------- Food logic ----------
 function dayFood(d){if(!S.food[d])S.food[d]={items:[],water:0,supps:{}};return S.food[d]}
 function sumItems(items){return items.reduce((a,i)=>({kcal:a.kcal+i.kcal,p:a.p+i.p,c:a.c+i.c,f:a.f+i.f}),{kcal:0,p:0,c:0,f:0})}
@@ -362,7 +378,7 @@ function amountLabel(item){const f=findFood(item.name);if(f&&f.unit==='Stk'&&ite
 // ---------- UI shell ----------
 let tab='heute',sub={essen:today(),verlauf:'gewicht',ex:'bank',plan:0};
 const TITLES={heute:'Heute',training:'Training',essen:'Ernährung',koerper:'Körper',verlauf:'Verlauf'};
-function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2400)}
+function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,ms||2400)}
 function setTab(t){tab=t;try{localStorage.setItem(KEY+'.tab',t)}catch(e){}if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);render();window.scrollTo(0,0)}
 function render(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
@@ -389,10 +405,20 @@ function waterBlock(d){
   let g='';for(let i=0;i<Math.max(n,full);i++)g+=`<button class="glass ${i<full?'full':''}" data-act="water-set" data-n="${i<full&&i===full-1?i:i+1}" data-d="${d}" aria-label="${(i+1)*p.glass} ml"></button>`;
   return `<div class="card"><div class="row between"><h3>Wasser</h3><span class="num ${f.water>=p.waterGoal?'chip ok':'muted'}">${fmt(f.water/1000)} / ${fmt(p.waterGoal/1000)} l</span></div><div class="water">${g}</div><div class="row"><button data-act="water-add" data-ml="${p.glass}" data-d="${d}">+ ${p.glass} ml</button><button data-act="water-add" data-ml="500" data-d="${d}">+ 500 ml</button><button class="ghost" data-act="water-add" data-ml="-${p.glass}" data-d="${d}">−</button></div></div>`;
 }
+function suppRow(x,d,f){return `<label class="li" style="flex-direction:row;align-items:flex-start;color:var(--ink);font-size:15px"><span class="stack" style="gap:2px;min-width:0;flex:1"><span class="name">${esc(x.name)}${x.dose?` <span class="muted small">${esc(x.dose)}</span>`:''}</span>${x.tip?`<span class="small muted">${esc(x.tip)}</span>`:''}</span><input type="checkbox" style="width:24px;min-height:24px;flex:none" data-act="supp" data-d="${d}" data-s="${esc(x.id)}" ${f.supps[x.id]?'checked':''} aria-label="${esc(x.name)} genommen"></label>`}
 function suppBlock(d){
-  const f=dayFood(d),sp=S.profile.supplements;
-  if(!sp.length)return '';
-  return `<div class="card"><h3>Supplements</h3><div class="list">${sp.map(s=>`<label class="li" style="flex-direction:row;color:var(--ink);font-size:15px"><span class="name">${esc(s)}</span><input type="checkbox" style="width:24px;min-height:24px" data-act="supp" data-d="${d}" data-s="${esc(s)}" ${f.supps[s]?'checked':''}></label>`).join('')}</div></div>`;
+  const sp=S.profile.supps||[];if(!sp.length)return '';
+  const f=dayFood(d),tr=isTrainDate(d),k=tr?'train':'rest',T=slotTimes();
+  const due=sp.filter(x=>x[k]),n=due.filter(x=>f.supps[x.id]).length;
+  const groups=SLOTS.map(([sl,l])=>[sl,l,due.filter(x=>x[k]===sl)]).filter(g=>g[2].length);
+  return `<div class="card"><div class="row between"><h3>Supplements</h3><span class="chip num ${due.length&&n>=due.length?'ok':''}">${n} / ${due.length}</span></div>
+  <div class="seg" role="group" aria-label="Tagesart"><button data-act="daytype" data-d="${d}" data-v="train" aria-pressed="${tr}">Trainingstag</button><button data-act="daytype" data-d="${d}" data-v="rest" aria-pressed="${!tr}">Ruhetag</button></div>
+  ${groups.map(([sl,l,it])=>`<div><span class="eyebrow">${l} · ca. ${T[sl]}</span><div class="list">${it.map(x=>suppRow(x,d,f)).join('')}</div></div>`).join('')||'<div class="empty">Heute keine Supplements geplant.</div>'}
+  <div class="hint">${tr?'Trainingstag: Zeiten richten sich nach deiner Trainingszeit '+esc(S.profile.trainTime)+' Uhr.':'Ruhetag: gleiche Supplements ohne Trainings-Shake-Timing.'} Zeiten ändern unter dem Zahnrad.</div></div>`;
+}
+function suppWorkoutCard(d){
+  const pre=suppsFor(d,'vor'),post=suppsFor(d,'nach');if(!pre.length&&!post.length)return '';const f=dayFood(d);
+  return `<div class="card"><h3>Supplements zum Training</h3>${pre.length?`<span class="eyebrow">Vor dem Training</span><div class="list">${pre.map(x=>suppRow(x,d,f)).join('')}</div>`:''}${post.length?`<span class="eyebrow">Direkt nach dem Training</span><div class="list">${post.map(x=>suppRow(x,d,f)).join('')}</div>`:''}<div class="hint">Shaker schon vorbereitet mitnehmen, dann klappt es direkt nach der letzten Übung.</div></div>`;
 }
 function goalCard(){
   const p=S.profile;if(!p.goalWeight)return '';
@@ -443,6 +469,7 @@ function activeWorkoutView(){
     ${e.sets.map((st,si)=>`<div class="setrow"><span class="n">${si+1}</span><input type="number" inputmode="decimal" step="0.5" id="w-${ei}-${si}" data-act="set-w" data-e="${ei}" data-s="${si}" value="${st.w}" ${ex.time?'disabled':''} aria-label="Gewicht Satz ${si+1}"><input type="number" inputmode="numeric" id="r-${ei}-${si}" data-act="set-r" data-e="${ei}" data-s="${si}" value="${st.r}" aria-label="Wiederholungen Satz ${si+1}"><button class="check ${st.done?'on':''}" data-act="set-done" data-e="${ei}" data-s="${si}" aria-label="Satz ${si+1} erledigt">✓</button></div>`).join('')}
     <div class="row"><button class="ghost small" data-act="set-add" data-e="${ei}">+ Satz</button>${e.sets.length>1?`<button class="ghost small" data-act="set-rm" data-e="${ei}">− Satz</button>`:''}</div></div>`}).join('')}</div>
   <div class="card"><label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" style="width:24px;min-height:24px" data-act="cardio" ${a.cardio?'checked':''}> Ausdauer erledigt</label><div class="hint">${esc(pl.cardio)}</div></div>
+  ${suppWorkoutCard(a.date)}
   <div class="row"><button class="primary" style="flex:1" data-act="finish">Training abschliessen</button><button class="ghost danger" data-act="discard">Verwerfen</button></div>`;
 }
 
@@ -562,9 +589,9 @@ function settingsSheet(){
   <label>Trainingsstart<input id="s-start" type="date" value="${p.startDate}"></label>
   <div><div class="small muted" style="margin-bottom:6px;font-weight:500">Trainingstage</div><div class="row" style="gap:6px">${WD.map((w,i)=>`<label style="flex-direction:row;align-items:center;gap:4px;color:var(--ink)"><input type="checkbox" class="s-day" value="${i}" style="width:20px;min-height:20px" ${p.trainDays.includes(i)?'checked':''}>${w}</label>`).join('')}</div></div>
   <div class="grid2"><label>Trainingszeit<input id="s-time" type="time" value="${p.trainTime}"></label><label>Satzpause (Sek.)<input id="s-rest" type="number" step="15" value="${p.restSec}"></label><label>Wasserziel (ml)<input id="s-water" type="number" step="250" value="${p.waterGoal}"></label><label>Glasgrösse (ml)<input id="s-glass" type="number" step="50" value="${p.glass}"></label></div>
-  <label>Supplements (eins pro Zeile)<textarea id="s-supps" style="font-family:inherit;font-size:14px;min-height:80px">${esc(p.supplements.join('\n'))}</textarea></label>
+  <div><h3>Supplements</h3><div class="small muted">Wann du was nimmst, getrennt für Trainings- und Ruhetage. „Vor/Nach dem Training“ richtet sich nach deiner Trainingszeit.</div><div id="s-supps" class="stack">${suppEditor(p.supps||[])}</div><div class="row"><button class="ghost small" data-act="supp-add">+ Supplement</button><button class="ghost small" data-act="supp-reset">Empfohlenen Plan laden</button></div></div>
   <button class="primary" data-act="settings-save">Speichern</button>
-  <div class="card" style="padding:12px"><h3>Erinnerungen</h3><div class="small">Am zuverlässigsten sind Erinnerungen über deinen Handy-Kalender: Die Datei legt wiederkehrende Termine mit Alarm an (Training an deinen Trainingstagen, Mahlzeiten und Wasser).</div>${embedded?'<div class="hint">Der Kalender-Download funktioniert in der installierten App (nicht in dieser Vorschau).</div>':''}<button data-act="ics">Kalender-Erinnerungen herunterladen (.ics)</button><button data-act="notif">Benachrichtigungen erlauben</button><div class="hint">Benachrichtigungen kommen, solange die App offen ist (z. B. Ende der Satzpause).</div></div>
+  <div class="card" style="padding:12px"><h3>Erinnerungen</h3><div class="small">Am zuverlässigsten sind Erinnerungen über deinen Handy-Kalender: Die Datei legt wiederkehrende Termine mit Alarm an (Training an deinen Trainingstagen, Mahlzeiten, Wasser und Supplements passend zu Trainings- und Ruhetagen). Nach Änderungen die Datei neu laden..</div>${embedded?'<div class="hint">Der Kalender-Download funktioniert in der installierten App (nicht in dieser Vorschau).</div>':''}<button data-act="ics">Kalender-Erinnerungen herunterladen (.ics)</button><button data-act="notif">Benachrichtigungen erlauben</button><div class="hint">Benachrichtigungen kommen, solange die App offen ist (z. B. Ende der Satzpause).</div></div>
   <div class="card" style="padding:12px"><h3>Datensicherung</h3><div class="small">Deine Daten liegen nur auf diesem Gerät. Mach ab und zu ein Backup.</div><div class="row"><button data-act="backup-copy">Backup kopieren</button>${embedded?'':'<button data-act="backup-dl">Backup als Datei</button>'}</div><textarea id="s-import" placeholder="Backup hier einfügen, um es wiederherzustellen"></textarea><button data-act="backup-import">Backup wiederherstellen</button><div class="hint">Fotos sind im Backup nicht enthalten.</div></div>
   <button class="ghost danger" data-act="reset">Alle Daten löschen</button>`);
 }
@@ -588,6 +615,12 @@ function alarm(){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e
   try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Pause vorbei',{body:'Weiter mit dem nächsten Satz.'})}catch(e){}
   toast('Pause vorbei. Nächster Satz!')}
 
+function suppEditor(list){
+  const opt=(v,tr)=>`<option value="" ${!v?'selected':''}>— nicht</option>`+SLOTS.filter(([k])=>tr||(k!=='vor'&&k!=='nach')).map(([k])=>`<option value="${k}" ${v===k?'selected':''}>${SLOTS_SHORT[k]}</option>`).join('');
+  return list.map((x,i)=>`<div class="ex sp-row" data-id="${esc(x.id)}" data-tip="${esc(x.tip||'')}"><div class="grid2"><label>Name<input class="sp-name" value="${esc(x.name)}"></label><label>Menge<input class="sp-dose" value="${esc(x.dose||'')}"></label><label>Trainingstag<select class="sp-train">${opt(x.train,true)}</select></label><label>Ruhetag<select class="sp-rest">${opt(x.rest,false)}</select></label></div><button class="ghost small danger" data-act="supp-del" data-i="${i}">Entfernen</button></div>`).join('')||'<div class="empty">Keine Supplements eingetragen.</div>';
+}
+function readSuppRows(){return [...document.querySelectorAll('#s-supps .sp-row')].map(r=>{const old=(S.profile.supps||[]).find(x=>x.id===r.dataset.id),name=r.querySelector('.sp-name').value.trim();return {id:r.dataset.id,name,dose:r.querySelector('.sp-dose').value.trim(),train:r.querySelector('.sp-train').value,rest:r.querySelector('.sp-rest').value,tip:(old&&old.name===name?old.tip:'')||(r.dataset.tip&&!old?r.dataset.tip:'')}})}
+
 // ---------- ICS ----------
 function ics(){
   const p=S.profile,BY=['MO','TU','WE','TH','FR','SA','SU'];
@@ -596,6 +629,10 @@ function ics(){
   const evs=[ev('train','Gym: Ganzkörper-Training',p.trainTime,'FREQ=WEEKLY;BYDAY='+p.trainDays.map(i=>BY[i]).join(','),'Training in Fitness Budy starten')];
   [['fr','Frühstück eintragen','07:30'],['mi','Mittagessen eintragen','12:30'],['ab','Abendessen eintragen','19:30']].forEach(([id,s,t])=>evs.push(ev('meal-'+id,s,t,'FREQ=DAILY','Mahlzeit in Fitness Budy erfassen')));
   ['10:00','15:00','17:30'].forEach((t,i)=>evs.push(ev('water-'+i,'Wasser trinken','' +t,'FREQ=DAILY','Ein Glas Wasser trinken und eintragen')));
+  const sp=p.supps||[],T=slotTimes(),rest=[0,1,2,3,4,5,6].filter(i=>!p.trainDays.includes(i)),days=a=>'FREQ=WEEKLY;BYDAY='+a.map(i=>BY[i]).join(',');
+  SLOTS.forEach(([sl,l])=>{const a=sp.filter(x=>x.train===sl).map(suppLabel),b=sp.filter(x=>x.rest===sl).map(suppLabel);
+    if(a.length&&a.join()===b.join())evs.push(ev('supp-'+sl,'Supplements: '+a.join(', '),T[sl],'FREQ=DAILY',l+'. In Fitness Budy abhaken.'));
+    else{if(a.length&&p.trainDays.length)evs.push(ev('supp-'+sl+'-t','Supplements: '+a.join(', '),T[sl],days(p.trainDays),'Trainingstag, '+l+'. In Fitness Budy abhaken.'));if(b.length&&rest.length)evs.push(ev('supp-'+sl+'-r','Supplements: '+b.join(', '),T[sl],days(rest),'Ruhetag, '+l+'. In Fitness Budy abhaken.'))}});
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fitness Budy//DE','CALSCALE:GREGORIAN'].concat(evs,['END:VCALENDAR']).join('\r\n');
 }
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -624,22 +661,26 @@ document.addEventListener('click',async ev=>{
     case 'close':closeSheet();break;
     case 'info':infoSheet(ds.id);break;
     case 'ob-fabio':fresh=false;save();closeSheet();render();toast('Hallo Fabio!');break;
-    case 'ob-alisha':{const d=defaults();Object.assign(d.profile,{name:'Alisha',sex:'w',age:37,height:168,weight:95,goalWeight:75,level:'einsteiger',goal:'abnehmen',activity:1.4,waterGoal:2500,supplements:['Vitamin D3 (Okt.–März)','Proteinshake, wenn Protein knapp']});d.body=[{id:uid(),date:today(),weight:95}];S=d;fresh=false;save();closeSheet();render();toast('Hallo Alisha!');break}
+    case 'ob-alisha':{const d=defaults();Object.assign(d.profile,{name:'Alisha',sex:'w',age:37,height:168,weight:95,goalWeight:75,level:'einsteiger',goal:'abnehmen',activity:1.4,waterGoal:2500,supps:suppDefaults('w')});d.body=[{id:uid(),date:today(),weight:95}];S=d;fresh=false;save();closeSheet();render();toast('Hallo Alisha!');break}
     case 'ob-save':{const num=id=>parseFloat(String($(id).value).replace(',','.'));const n=$('#o-name').value.trim(),age=num('#o-age'),h=num('#o-height'),w=num('#o-weight');if(!n||!(age>10)||!(h>100)||!(w>30)){toast('Bitte Vorname, Alter, Grösse und Gewicht ausfüllen.');break}
-      const d=defaults();Object.assign(d.profile,{name:n,sex:$('#o-sex').value,age,height:h,weight:w,goalWeight:num('#o-gw')||null,startDate:$('#o-start').value||d.profile.startDate,level:$('#o-level').value,goal:$('#o-goal').value,activity:1.4,supplements:[],waterGoal:$('#o-sex').value==='w'?2500:3000});d.body=[{id:uid(),date:today(),weight:w}];S=d;fresh=false;save();closeSheet();render();toast('Profil angelegt. Willkommen, '+n+'!');break}
+      const d=defaults();Object.assign(d.profile,{name:n,sex:$('#o-sex').value,age,height:h,weight:w,goalWeight:num('#o-gw')||null,startDate:$('#o-start').value||d.profile.startDate,level:$('#o-level').value,goal:$('#o-goal').value,activity:1.4,supps:[],waterGoal:$('#o-sex').value==='w'?2500:3000});d.body=[{id:uid(),date:today(),weight:w}];S=d;fresh=false;save();closeSheet();render();toast('Profil angelegt. Willkommen, '+n+'!');break}
     case 'start':if(S.active){toast('Es läuft schon ein Training.');setTab('training');break}startWorkout(ds.day);setTab('training');break;
     case 'set-done':{const s=S.active.exercises[+ds.e].sets[+ds.s];s.done=!s.done;save();render();if(s.done){const isLast=S.active.exercises.every(e=>e.sets.every(x=>x.done));if(!isLast)startTimer(S.profile.restSec)}break}
     case 'set-add':{const e=S.active.exercises[+ds.e];const l=e.sets[e.sets.length-1];e.sets.push({w:l.w,r:l.r,done:false});save();render();break}
     case 'set-rm':{const e=S.active.exercises[+ds.e];e.sets.pop();save();render();break}
     case 'cardio':S.active.cardio=el.checked;save();break;
     case 'warm':S.active.warm=S.active.warm||{};S.active.warm[ds.i]=el.checked;save();break;
-    case 'finish':{const a2=S.active;if(!a2.exercises.some(e=>e.sets.some(s=>s.done))){toast('Hake mindestens einen Satz ab.');break}a2.done=true;S.workouts.push(a2);S.active=null;save();stopTimer();setTab('training');toast('Training gespeichert. Stark!');break}
+    case 'finish':{const a2=S.active;if(!a2.exercises.some(e=>e.sets.some(s=>s.done))){toast('Hake mindestens einen Satz ab.');break}a2.done=true;S.workouts.push(a2);S.active=null;save();stopTimer();setTab('training');const ps=suppsFor(a2.date,'nach').filter(x=>!dayFood(a2.date).supps[x.id]);if(ps.length){const m='Jetzt: '+ps.map(suppLabel).join(', ');toast('Training gespeichert. '+m,6000);try{if(window.Notification&&Notification.permission==='granted')new Notification('Supplements nach dem Training',{body:m})}catch(e){}}else toast('Training gespeichert. Stark!');break}
     case 'discard':if(el.dataset.confirm){S.active=null;save();stopTimer();render();}else{el.dataset.confirm='1';el.textContent='Wirklich verwerfen?';setTimeout(()=>{if(el.isConnected){delete el.dataset.confirm;el.textContent='Verwerfen'}},3000)}break;
     case 'timer-add':timer.end+=30000;tick();break;
     case 'timer-stop':stopTimer();break;
     case 'water-add':{const f=dayFood(ds.d);f.water=Math.max(0,f.water+(+ds.ml));save();render();break}
     case 'water-set':{const f=dayFood(ds.d);f.water=(+ds.n)*S.profile.glass;save();render();break}
     case 'supp':{const f=dayFood(ds.d);f.supps[ds.s]=el.checked;save();break}
+    case 'daytype':{const f=dayFood(ds.d);f.dayType=ds.v;save();render();break}
+    case 'supp-add':{const l=readSuppRows();l.push({id:uid(),name:'',dose:'',train:'morgens',rest:'morgens'});$('#s-supps').innerHTML=suppEditor(l);break}
+    case 'supp-del':{const l=readSuppRows();l.splice(+ds.i,1);$('#s-supps').innerHTML=suppEditor(l);break}
+    case 'supp-reset':{$('#s-supps').innerHTML=suppEditor(suppDefaults(S.profile.sex));toast('Empfohlener Plan geladen. Zum Übernehmen speichern.');break}
     case 'quick-weight':{const v=parseFloat(String($('#quick-weight').value).replace(',','.'));if(!(v>30&&v<300)){toast('Bitte ein Gewicht in kg eingeben.');break}let e=S.body.find(x=>x.date===today());if(!e){e={id:uid(),date:today()};S.body.push(e)}e.weight=v;save();render();toast('Gewicht gespeichert');break}
     case 'day-shift':sub.essen=addDays(sub.essen,+ds.n);if(sub.essen>today())sub.essen=today();render();break;
     case 'food-add':foodSheet(ds.meal);break;
@@ -655,12 +696,12 @@ document.addEventListener('click',async ev=>{
     case 'body-rm':{const e=S.body.find(x=>x.id===ds.id);if(e&&e.photo)photoDB.del(e.photo).catch(()=>{});S.body=S.body.filter(x=>x.id!==ds.id);save();render();break}
     case 'photo':photoForDate=($('#b-date')||{}).value||today();$('#photo-input').click();break;
     case 'vsub':sub.verlauf=ds.k;render();break;
-    case 'settings-save':{const p=S.profile;p.name=$('#s-name').value.trim()||p.name;p.age=+$('#s-age').value||p.age;p.height=+$('#s-height').value||p.height;p.sex=$('#s-sex').value;p.goal=$('#s-goal').value;p.level=$('#s-level').value;p.goalWeight=parseFloat(String($('#s-gw').value).replace(',','.'))||null;p.activity=+$('#s-act').value;p.startDate=$('#s-start').value||p.startDate;const days=[...document.querySelectorAll('.s-day:checked')].map(x=>+x.value);if(days.length)p.trainDays=days;p.trainTime=$('#s-time').value||p.trainTime;p.restSec=+$('#s-rest').value||p.restSec;p.waterGoal=+$('#s-water').value||p.waterGoal;p.glass=+$('#s-glass').value||p.glass;p.supplements=$('#s-supps').value.split('\n').map(s=>s.trim()).filter(Boolean);save();closeSheet();render();toast('Gespeichert');break}
+    case 'settings-save':{const p=S.profile;p.name=$('#s-name').value.trim()||p.name;p.age=+$('#s-age').value||p.age;p.height=+$('#s-height').value||p.height;p.sex=$('#s-sex').value;p.goal=$('#s-goal').value;p.level=$('#s-level').value;p.goalWeight=parseFloat(String($('#s-gw').value).replace(',','.'))||null;p.activity=+$('#s-act').value;p.startDate=$('#s-start').value||p.startDate;const days=[...document.querySelectorAll('.s-day:checked')].map(x=>+x.value);if(days.length)p.trainDays=days;p.trainTime=$('#s-time').value||p.trainTime;p.restSec=+$('#s-rest').value||p.restSec;p.waterGoal=+$('#s-water').value||p.waterGoal;p.glass=+$('#s-glass').value||p.glass;p.supps=readSuppRows().filter(x=>x.name);save();closeSheet();render();toast('Gespeichert');break}
     case 'ics':download('fitness-budy-erinnerungen.ics',ics(),'text/calendar');toast('Datei öffnen und in den Kalender übernehmen');break;
     case 'notif':try{if(!window.Notification){toast('Dieser Browser unterstützt keine Benachrichtigungen.');break}const r=await Notification.requestPermission();toast(r==='granted'?'Benachrichtigungen erlaubt':'Benachrichtigungen nicht erlaubt')}catch(e){toast('Hier nicht möglich. In der installierten App erneut versuchen.')}break;
     case 'backup-copy':{const txt=JSON.stringify(S);try{await navigator.clipboard.writeText(txt);toast('Backup in die Zwischenablage kopiert')}catch(e){const ta=$('#s-import');ta.value=txt;ta.select();toast('Text markiert: jetzt kopieren')}break}
     case 'backup-dl':download('fitness-budy-backup-'+today()+'.json',JSON.stringify(S),'application/json');break;
-    case 'backup-import':{try{const d=JSON.parse($('#s-import').value);if(!d.profile||!d.workouts)throw 0;S=Object.assign(defaults(),d);save();closeSheet();render();toast('Backup wiederhergestellt')}catch(e){toast('Das sieht nicht nach einem Fitness-Budy-Backup aus.')}break}
+    case 'backup-import':{try{const d=JSON.parse($('#s-import').value);if(!d.profile||!d.workouts)throw 0;S=migrate(Object.assign(defaults(),d));save();closeSheet();render();toast('Backup wiederhergestellt')}catch(e){toast('Das sieht nicht nach einem Fitness-Budy-Backup aus.')}break}
     case 'reset':if(el.dataset.confirm){try{localStorage.removeItem(KEY)}catch(e){}S=defaults();fresh=true;closeSheet();render();onboardingSheet()}else{el.dataset.confirm='1';el.textContent='Sicher? Nochmals tippen zum Löschen'}break;
   }
 });
