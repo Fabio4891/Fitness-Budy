@@ -274,7 +274,7 @@ const DAYPLANS=[
  {name:'Tag 3 · Wrap-Tag',meals:{fruehstueck:[['Müesli',70],['Joghurt nature',180],['Beeren, gemischt',125],['Proteinpulver (Whey)',30]],mittag:[['Wrap / Tortilla',120],['Pouletbrust, roh',150],['Hummus',50],['Peperoni',150],['Salat, gemischt',50]],abend:[['Süsskartoffel',300],['Rindsteak',180],['Gemüse, gemischt',200],['Olivenöl',10]],snacks:[['Hüttenkäse',200],['Reiswaffel',30],['Baumnüsse',20]]}},
 ];
 
-const KREATIN={name:'Kreatin-Gummis',dose:'4 Gummis',tip:'Jeden Tag, auch an Ruhetagen. Wichtig ist die Regelmässigkeit, nicht die Uhrzeit: am Trainingstag zusammen mit dem Shake, sonst zum Frühstück. Gummis kauen, nicht in den Shake.'};
+const KREATIN={name:'Kreatin-Gummis',dose:'4 Gummis (3 g)',tip:'Jeden Tag, auch an Ruhetagen. Wichtig ist die Regelmässigkeit, nicht die Uhrzeit: am Trainingstag zusammen mit dem Shake, sonst zum Frühstück. Gummis kauen, nicht in den Shake.'};
 function defaults(){
   return {
     profile:{name:'Fabio',age:35,height:183,weight:80,sex:'m',activity:1.55,goal:'recomp',level:'wieder',goalWeight:null,startDate:'2026-11-27',trainDays:[1,3,5],trainTime:'18:30',restSec:90,waterGoal:3000,glass:250,supps:suppDefaults('m')},
@@ -282,7 +282,7 @@ function defaults(){
   };
 }
 let fresh=false;
-function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;if(!(p.suppV>=2)){const k=p.supps.find(x=>x.id==='kreatin'&&x.name==='Kreatin');if(k)Object.assign(k,KREATIN);p.suppV=2}if(p.suppV===2){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='laut Packung (3–5 g Kreatin)');if(k)k.dose=KREATIN.dose;p.suppV=3}return st}
+function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;if(!(p.suppV>=2)){const k=p.supps.find(x=>x.id==='kreatin'&&x.name==='Kreatin');if(k)Object.assign(k,KREATIN);p.suppV=2}if(p.suppV===2){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='laut Packung (3–5 g Kreatin)');if(k)k.dose=KREATIN.dose;p.suppV=3}if(p.suppV===3){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='4 Gummis');if(k)k.dose=KREATIN.dose;p.suppV=4}return st}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaults();if(d.profile&&!d.profile.supps)delete def.profile.supps;return migrate(Object.assign(def,d,{profile:Object.assign(def.profile,d.profile||{})}));}}catch(e){}fresh=true;return defaults()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern hat nicht geklappt. Ist der Speicher voll?')}}
