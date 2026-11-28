@@ -256,7 +256,7 @@ const FOODS=[
 ['Reis, gekocht',130,2.7,28,0.3,200],['Teigwaren, gekocht',150,5.5,30,0.9,220],['Kartoffeln, gekocht',72,2,15.6,0.1,250],['Süsskartoffel',86,1.6,20,0.1,200],['Couscous, gekocht',112,3.8,23,0.2,200],['Quinoa, gekocht',120,4.4,21,1.9,180],['Wrap / Tortilla',310,8,52,7.5,60,'Stk'],
 ['Ei',143,12.6,0.7,9.5,60,'Stk'],['Pouletbrust, roh',110,23,0,1.5,150],['Rindshackfleisch, mager',125,21,0,5,125],['Rindsteak',130,22,0,4.5,180],['Schweinsfilet',120,22,0,3.5,150],['Truthahnbrust Aufschnitt',105,22,1,1.5,50],['Schinken',115,19,1,4,50],['Thunfisch (Dose, in Wasser)',110,25,0,1,130],['Tofu',120,13,2,7,150],
 ['Linsen, gekocht',116,9,20,0.4,150],['Kichererbsen, gekocht',140,7.5,22,2.5,150],['Kidneybohnen',110,7,16,0.5,120],
-['Magerquark',67,12,4,0.2,250],['Skyr',63,11,4,0.2,150],['Griechischer Joghurt 10 %',120,5,4,10,150],['Joghurt nature',65,4,5,3.5,180],['Hüttenkäse',98,12,3,4.3,200],['Milch 3,5 %',64,3.3,4.8,3.6,250,'ml'],['Haferdrink',45,1,6.5,1.5,250,'ml'],['Proteinpulver (Whey)',380,78,6,5,30],
+['Magerquark',67,12,4,0.2,250],['Skyr',63,11,4,0.2,150],['Griechischer Joghurt 10 %',120,5,4,10,150],['Joghurt nature',65,4,5,3.5,180],['Hüttenkäse',98,12,3,4.3,200],['Milch 3,5 %',64,3.3,4.8,3.6,250,'ml'],['Haferdrink',45,1,6.5,1.5,250,'ml'],['Proteinpulver (Whey)',380,78,6,5,30],['Isoclear (Whey-Isolat)',360,88,1,0.5,25],
 ['Hartkäse (Emmentaler, Gruyère)',400,28,0,32,30],['Mozzarella',250,18,1,19,60],['Butter',740,0.7,0.6,82,10],['Olivenöl',884,0,0,100,10],['Erdnussbutter',600,25,14,50,20],['Mandeln',610,21,6,53,30],['Baumnüsse',680,15,7,65,30],['Avocado',160,2,2,15,80,'halbe'],['Hummus',250,7,14,18,50],['Pesto',450,5,5,45,30],['Tomatensauce',50,1.5,8,1,125],
 ['Banane',95,1.1,21,0.3,120,'Stk'],['Apfel',54,0.3,12,0.2,180,'Stk'],['Beeren, gemischt',45,1,8,0.5,125],['Orange',47,1,9,0.2,150,'Stk'],['Trauben',70,0.7,16,0.2,125],
 ['Brokkoli',34,2.8,4,0.4,200],['Gemüse, gemischt',40,2,6,0.4,200],['Salat, gemischt',18,1.3,2,0.2,100],['Tomaten',18,0.9,3,0.2,150],['Gurke',12,0.6,2,0.1,150],['Peperoni',30,1,5,0.3,150],
@@ -272,6 +272,8 @@ const DAYPLANS=[
  {name:'Tag 3 · Wrap-Tag',meals:{fruehstueck:[['Müesli',70],['Joghurt nature',180],['Beeren, gemischt',125],['Proteinpulver (Whey)',30]],mittag:[['Wrap / Tortilla',120],['Pouletbrust, roh',150],['Hummus',50],['Peperoni',150],['Salat, gemischt',50]],abend:[['Süsskartoffel',300],['Rindsteak',180],['Gemüse, gemischt',200],['Olivenöl',10]],snacks:[['Hüttenkäse',200],['Reiswaffel',30],['Baumnüsse',20]]}},
 ];
 
+const ISOCLEAR={id:'isoclear',name:'Isoclear',dose:'1 Portion (laut Packung)',train:'nach',rest:'',tip:'Klarer, leichter Shake direkt nach dem Training, innert ca. 1 Stunde. Mit kaltem Wasser mischen. Dazu die Kreatin-Gummis.'};
+const WHEY={id:'whey',name:'Whey Protein',dose:'30 g (1 Shake)',train:'',rest:'snack',tip:'An Ruhetagen als Snack, wenn das Protein knapp ist. Am Trainingstag gibt es stattdessen Isoclear.'};
 const KREATIN={name:'Kreatin-Gummis',dose:'4 Gummis (3 g)',tip:'Jeden Tag, auch an Ruhetagen. Wichtig ist die Regelmässigkeit, nicht die Uhrzeit: am Trainingstag zusammen mit dem Shake, sonst zum Frühstück. Gummis kauen, nicht in den Shake.'};
 function defaults(){
   return {
@@ -280,7 +282,7 @@ function defaults(){
   };
 }
 let fresh=false;
-function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;if(!(p.suppV>=2)){const k=p.supps.find(x=>x.id==='kreatin'&&x.name==='Kreatin');if(k)Object.assign(k,KREATIN);p.suppV=2}if(p.suppV===2){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='laut Packung (3–5 g Kreatin)');if(k)k.dose=KREATIN.dose;p.suppV=3}if(p.suppV===3){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='4 Gummis');if(k)k.dose=KREATIN.dose;p.suppV=4}return st}
+function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;if(!(p.suppV>=2)){const k=p.supps.find(x=>x.id==='kreatin'&&x.name==='Kreatin');if(k)Object.assign(k,KREATIN);p.suppV=2}if(p.suppV===2){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='laut Packung (3–5 g Kreatin)');if(k)k.dose=KREATIN.dose;p.suppV=3}if(p.suppV===3){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='4 Gummis');if(k)k.dose=KREATIN.dose;p.suppV=4}if(p.suppV===4){const i=p.supps.findIndex(x=>x.id==='whey');if(i>=0&&!p.supps.some(x=>x.id==='isoclear')){const wh=p.supps[i];if(wh.name==='Whey Protein'){wh.train='';wh.tip=WHEY.tip}p.supps.splice(i,0,Object.assign({},ISOCLEAR))}p.suppV=5}return st}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaults();if(d.profile&&!d.profile.supps)delete def.profile.supps;return migrate(Object.assign(def,d,{profile:Object.assign(def.profile,d.profile||{})}));}}catch(e){}fresh=true;return defaults()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern hat nicht geklappt. Ist der Speicher voll?')}}
@@ -350,7 +352,8 @@ const SLOTS=[['morgens','Morgens · zum Frühstück'],['mittag','Mittags · zum 
 const SLOTS_SHORT={morgens:'Morgens',mittag:'Mittags',snack:'Nachmittags',vor:'Vor Training',nach:'Nach Training',abend:'Abends'};
 function suppDefaults(sex){const w=sex==='w';return [
   Object.assign({id:'kreatin',train:'nach',rest:'morgens'},KREATIN),
-  {id:'whey',name:'Whey Protein',dose:'30 g (1 Shake)',train:'nach',rest:'snack',tip:w?'Nach dem Training innert ca. 1 Stunde. An Ruhetagen als sättigender Snack, wenn das Protein knapp ist.':'Nach dem Training innert ca. 1 Stunde. An Ruhetagen als Snack, wenn das Protein knapp ist.'},
+  ISOCLEAR,
+  Object.assign({},WHEY,w?{tip:WHEY.tip.replace('als Snack','als sättigender Snack')}:{}),
   {id:'omega3',name:w?'Omega-3 (Algenöl)':'Omega-3',dose:'laut Packung',train:'mittag',rest:'mittag',tip:'Zu einer Mahlzeit mit etwas Fett, so wird es besser aufgenommen.'},
   {id:'d3k2',name:'Vitamin D3 + K2',dose:'laut Packung',train:'morgens',rest:'morgens',tip:'Fettlöslich, darum zum Frühstück. Vor allem von Oktober bis März.'},
   {id:'magnesium',name:'Magnesium',dose:'laut Packung',train:'abend',rest:'abend',tip:'Abends vor dem Schlafen, unterstützt Schlaf und Regeneration.'}]}
