@@ -171,7 +171,7 @@ const EXERCISES={
   plank:{n:'Unterarmstütz (Plank)',inc:0,time:true},
   rdl:{main:true,n:'Rumänisches Kreuzheben',inc:2.5,lower:true},
   latzug:{main:true,n:'Latzug zur Brust',inc:2.5},
-  schraeg:{main:true,n:'Schrägbankdrücken (Kurzhanteln)',inc:2,per:'pro Hand'},
+  schraeg:{main:true,n:'Schrägbankdrücken (Langhantel)',inc:2.5,plates:true,hint:'Nur die Scheiben zusammen eintragen, ohne Stange.'},
   ausfall:{main:true,n:'Ausfallschritte (Kurzhanteln)',inc:2,lower:true,per:'pro Hand'},
   curl:{n:'Bizeps-Curls (Kurzhanteln)',inc:1,per:'pro Hand'},
   trizeps:{n:'Trizepsdrücken am Kabel',inc:2.5},
@@ -180,6 +180,7 @@ const EXERCISES={
   goblet:{main:true,n:'Goblet Squat (Kurzhantel)',inc:2,lower:true},
   schultermasch:{main:true,n:'Schulterdrücken (Maschine)',inc:2.5},
   hyper:{n:'Rückenstrecker (Hyperextension)',inc:0,bw:true},
+  hyperg:{n:'Rückenstrecker (Maschine)',inc:2.5},
   abduktor:{n:'Abduktoren-Maschine',inc:2.5,lower:true},
   seitstuetz:{n:'Seitstütz (je Seite)',inc:0,time:true},
   butterfly:{n:'Butterfly (Maschine)',inc:2.5},
@@ -206,20 +207,30 @@ const PLANS={
   EBT:{name:'Brust & Trizeps',ex:['brustpresse','butterfly','bankliege','trizeps','ueberkopf','crunchmasch'],cardio:'20 min zügig gehen auf dem Laufband mit Steigung (5–8 %), Puls ca. 120–140'},
   ERB:{name:'Rücken & Bizeps',ex:['latzug','rudern','hyper','kabelcurl','hammer','beinhebenl'],cardio:'20 min Crosstrainer, gleichmässig, du kannst noch reden'},
   EBS:{name:'Beine & Schultern',ex:['beinpresse','hipthrust','beinbeuger','abduktor','schultermasch','seitheben','plankb'],cardio:'15 min locker auf dem Velo'},
+  // Oberkörper-Fokus: Satzzahl pro Übung statt pro Phase
+  OA:{name:'Oberkörper A',ex:['brustpresse','latzug','schraeg','rudern','trizeps','kabelcrunch'],sets:{brustpresse:4,latzug:3,schraeg:3,rudern:3,trizeps:3,kabelcrunch:3},cardio:'15 min locker auf Velo oder Crosstrainer (Puls ca. 120–140, du kannst noch reden)'},
+  BR:{name:'Beine, Rücken & Bauch',ex:['beinpresse','hyperg','beinbeuger','khrudern','seitheben','beinheben','plankb'],sets:{beinpresse:3,hyperg:3,beinbeuger:3,khrudern:3,seitheben:3,beinheben:3,plankb:2},cardio:'15 min locker auf dem Velo, lockert die Beine'},
+  OB:{name:'Oberkörper B',ex:['latzug','schulter','rudern','butterfly','curl','beinheben'],sets:{latzug:4,schulter:3,rudern:3,butterfly:3,curl:3,beinheben:3},cardio:'10 min Intervalle auf dem Rudergerät: 30 s zügig, 60 s locker'},
 };
 const WARM_PULSE='5 min locker auf Velo, Crosstrainer oder Rudergerät';
 const WARMUP={
   push:[WARM_PULSE,'Armkreisen vorwärts und rückwärts (je 10)','Arme vor der Brust öffnen und schliessen (10)','Liegestütze an der Bank (5–10)'],
   pull:[WARM_PULSE,'Armkreisen vorwärts und rückwärts (je 10)','Schulterblätter zusammenziehen (10)','Katze-Kuh im Vierfüssler (10)','Leichtes Rudern am Kabel (10)'],
   legs:[WARM_PULSE,'Kniebeugen ohne Gewicht (10)','Ausfallschritte (je Bein 5)','Hüftkreisen und Beinschwingen (je 10)','Armkreisen (je 10)'],
+  upper:[WARM_PULSE,'Armkreisen vorwärts und rückwärts (je 10)','Schulterblätter zusammenziehen (10)','Liegestütze an der Bank (5–10)','Leichtes Rudern am Kabel (10)'],
   full:[WARM_PULSE,'Armkreisen (je 10)','Kniebeugen ohne Gewicht (10)','Hüftkreisen (10)'],
 };
-const warmKey=d=>({BT:'push',EBT:'push',RB:'pull',ERB:'pull',BS:'legs',EBS:'legs'})[d]||'full';
-const planKeys=()=>S.profile.level==='einsteiger'?['EBT','ERB','EBS']:['BT','RB','BS'];
+const warmKey=d=>({BT:'push',EBT:'push',RB:'pull',ERB:'pull',BS:'legs',EBS:'legs',OA:'upper',OB:'upper',BR:'legs'})[d]||'full';
+const FOCUS_DAYS=['OA','BR','OB'];
+const focusPlan=()=>S.profile.level!=='einsteiger'&&S.profile.plan==='ober';
+// Im alten Plan unter anderem Namen eingetragen: Brustpresse als Bankdrücken, Rückenstrecker als Kreuzheben.
+const OLD_IDS={brustpresse:'bank',hyperg:'rdl'};
+const histIds=id=>focusPlan()&&OLD_IDS[id]?[id,OLD_IDS[id]]:[id];
+const planKeys=()=>S.profile.level==='einsteiger'?['EBT','ERB','EBS']:focusPlan()?FOCUS_DAYS:['BT','RB','BS'];
 const LEVELS={einsteiger:'Neueinsteiger (noch nie oder kaum trainiert)',wieder:'Wiedereinsteiger (früher schon trainiert)'};
 const INFO={
 bank:['Barbell_Bench_Press_-_Medium_Grip',['Auf die Bank legen, Augen unter der Stange, Füsse fest am Boden.','Stange etwas breiter als schulterbreit greifen und aus der Ablage heben.','Kontrolliert zur unteren Brust senken, kurz antippen und kräftig hochdrücken.'],['Schulterblätter zusammen und nach unten ziehen, die Brust bleibt oben.','Ellbogen ca. 45° vom Körper, nicht seitlich abspreizen.','Gesäss bleibt auf der Bank. Bei schweren Sätzen einen Spotter fragen.']],
-schraeg:['Incline_Dumbbell_Press',['Bank auf 30–45° stellen, Kurzhanteln auf den Oberschenkeln mit hochnehmen.','Hanteln neben der oberen Brust halten, Handflächen nach vorne.','Nach oben drücken, bis die Arme fast gestreckt sind, dann langsam senken.'],['Schulterblätter zurück und nach unten.','Unten Ellbogen leicht unter Schulterhöhe.','Hanteln oben nicht zusammenschlagen.']],
+schraeg:['Barbell_Incline_Bench_Press_-_Medium_Grip',['Bank auf 30–45° stellen, Füsse fest am Boden.','Stange etwas breiter als schulterbreit greifen und aus der Ablage heben.','Kontrolliert zur oberen Brust senken, dann hochdrücken, bis die Arme fast gestreckt sind.'],['Schulterblätter zurück und nach unten.','Ellbogen ca. 45° vom Körper, nicht seitlich abspreizen.','Gesäss bleibt auf der Bank. Bei schweren Sätzen einen Spotter fragen.']],
 butterfly:['Butterfly',['Sitz so einstellen, dass die Griffe auf Brusthöhe sind.','Rücken ans Polster, Arme leicht gebeugt an den Griffen.','Arme vor der Brust zusammenführen, kurz halten, langsam öffnen.'],['Ellbogen bleiben während der ganzen Bewegung gleich gebeugt.','Nur so weit öffnen, wie es in der Schulter angenehm ist.','Brust anspannen, nicht mit Schwung arbeiten.']],
 brustpresse:['Machine_Bench_Press',['Sitz so einstellen, dass die Griffe auf Höhe der mittleren Brust sind.','Rücken fest ans Polster, Füsse am Boden.','Griffe nach vorne drücken, bis die Arme fast gestreckt sind, langsam zurück.'],['Schultern unten lassen, nicht hochziehen.','Arme oben nicht ganz durchstrecken.','Zurück langsamer als nach vorne (ca. 2–3 Sekunden).']],
 bankliege:['Incline_Push-Up',['Hände schulterbreit auf eine Bank oder Ablage stützen.','Körper gerade wie ein Brett, auf den Fussballen.','Brust zur Bankkante senken, dann wieder hochdrücken.'],['Bauch und Gesäss anspannen, kein Hohlkreuz.','Ellbogen schräg nach hinten, nicht seitlich.','Je höher die Ablage, desto leichter. Später tiefer gehen.']],
@@ -250,6 +261,7 @@ plank:['Plank',['Auf Unterarme und Fussspitzen stützen, Ellbogen unter den Schu
 seitstuetz:['Side_Bridge',['Seitlich auf einen Unterarm stützen, Ellbogen unter der Schulter.','Hüfte anheben, Körper in einer Linie.','Halten, dann Seite wechseln.'],['Hüfte nicht absinken lassen.','Zu schwer? Knie am Boden lassen.','Ruhig weiteratmen.']],
 };
 INFO.plankb=INFO.plank;
+INFO.hyperg=[INFO.hyper[0],['Sitz und Polster so einstellen, dass die Drehachse auf Hüfthöhe ist.','Rücken ans Polster, Füsse fest abstützen, Bauch anspannen.','Oberkörper langsam nach hinten strecken, bis er mit den Beinen fast eine Linie bildet, dann kontrolliert zurück.'],['Nicht ins Hohlkreuz überstrecken.','Kein Schwung, das Gewicht nicht aufschlagen lassen.','Das Bild zeigt die Variante auf der Bank, die Bewegung ist ähnlich.']];
 // Lebensmittel pro 100 g: kcal, Protein, Kohlenhydrate, Fett, Standardportion (g), Einheit
 const FOODS=[
 ['Haferflocken',372,13.5,58.7,7,40],['Vollkornbrot',220,7,38,1.5,50,'Scheibe'],['Ruchbrot',240,8,47,1.5,50,'Scheibe'],['Toastbrot',260,8,48,3.5,25,'Scheibe'],['Weggli / Brötchen',280,9,52,4,60,'Stk'],['Müesli',360,9,64,6,50],
@@ -282,7 +294,10 @@ function defaults(){
   };
 }
 let fresh=false;
-function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;if(!(p.suppV>=2)){const k=p.supps.find(x=>x.id==='kreatin'&&x.name==='Kreatin');if(k)Object.assign(k,KREATIN);p.suppV=2}if(p.suppV===2){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='laut Packung (3–5 g Kreatin)');if(k)k.dose=KREATIN.dose;p.suppV=3}if(p.suppV===3){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='4 Gummis');if(k)k.dose=KREATIN.dose;p.suppV=4}if(p.suppV===4){const i=p.supps.findIndex(x=>x.id==='whey');if(i>=0&&!p.supps.some(x=>x.id==='isoclear')){const wh=p.supps[i];if(wh.name==='Whey Protein'){wh.train='';wh.tip=WHEY.tip}p.supps.splice(i,0,Object.assign({},ISOCLEAR))}p.suppV=5}return st}
+function migrate(st){const p=st.profile;if(!Array.isArray(p.supps)){const old=Array.isArray(p.supplements)?p.supplements:[];p.supps=suppDefaults(p.sex).concat(old.filter(x=>!/kreatin|creatin|whey|protein|vitamin d|d3|omega|magnes/i.test(x)).map(x=>({id:uid(),name:x,dose:'',train:'morgens',rest:'morgens'})))}delete p.supplements;if(!(p.suppV>=2)){const k=p.supps.find(x=>x.id==='kreatin'&&x.name==='Kreatin');if(k)Object.assign(k,KREATIN);p.suppV=2}if(p.suppV===2){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='laut Packung (3–5 g Kreatin)');if(k)k.dose=KREATIN.dose;p.suppV=3}if(p.suppV===3){const k=p.supps.find(x=>x.id==='kreatin'&&x.dose==='4 Gummis');if(k)k.dose=KREATIN.dose;p.suppV=4}if(p.suppV===4){const i=p.supps.findIndex(x=>x.id==='whey');if(i>=0&&!p.supps.some(x=>x.id==='isoclear')){const wh=p.supps[i];if(wh.name==='Whey Protein'){wh.train='';wh.tip=WHEY.tip}p.supps.splice(i,0,Object.assign({},ISOCLEAR))}p.suppV=5}
+  // Wer den Split schon länger trainiert, wechselt einmalig auf den Oberkörper-Fokus. Alte Trainings bleiben unverändert.
+  if(!p.plan)p.plan=p.level==='wieder'&&(st.workouts||[]).filter(w=>w.done&&['BT','RB','BS'].includes(w.day)).length>=6?'ober':'split';
+  return st}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaults();if(d.profile&&!d.profile.supps)delete def.profile.supps;return migrate(Object.assign(def,d,{profile:Object.assign(def.profile,d.profile||{})}));}}catch(e){}fresh=true;return defaults()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern hat nicht geklappt. Ist der Speicher voll?')}}
@@ -315,6 +330,11 @@ const GOALS={aufbau:'Muskelaufbau (leichter Überschuss)',recomp:'Mix: Muskeln a
 function phase(dateStr){
   const wk=Math.floor(Math.max(0,daysBetween(S.profile.startDate,dateStr))/7)+1,beg=S.profile.level==='einsteiger';
   const iso={iLo:12,iHi:15};
+  if(focusPlan()){
+    // 5 Wochen steigern, jede 6. Woche leicht. Gezählt ab dem ersten Training im neuen Plan.
+    const first=doneWorkouts().find(w=>FOCUS_DAYS.includes(w.day)),fw=first?Math.floor(Math.max(0,daysBetween(mondayOf(first.date),dateStr))/7)+1:1,deload=fw%6===0;
+    return {wk:fw,sets:3,cLo:6,cHi:10,iLo:10,iHi:15,deload,label:deload?'Leichte Woche':'Oberkörper-Fokus',note:deload?'Planwoche '+fw+': leichte Woche zum Erholen. Etwa halb so viele Sätze mit dem gewohnten Gewicht und weniger Wiederholungen. Nächste Woche geht es wieder normal weiter.':'Planwoche '+fw+': Grundübungen 6–10 Wdh., kleine Übungen und Bauch 10–15. Am Satzende sollten noch 1–2 saubere Wdh. möglich sein. Schaffst du überall die obere Zahl, gibt es beim nächsten Mal mehr Gewicht.'+(fw%6===5?' Nächste Woche ist eine leichte Woche.':'')};
+  }
   if(beg){
     if(wk<=3)return {wk,sets:2,cLo:12,cHi:15,...iso,label:'Kennenlernen',note:'Woche '+wk+': Geräte und Bewegungen lernen. 2 Sätze à 12–15 Wdh., leichte Gewichte, langsam und kontrolliert. Lass dir die Geräte beim ersten Mal von einem Trainer einstellen.'};
     if(wk<=10)return {wk,sets:3,cLo:10,cHi:12,...iso,label:'Aufbau',note:'Woche '+wk+': 3 Sätze. Grundübungen 10–12 Wdh., kleine Übungen und Bauch 12–15. Schaffst du überall die obere Zahl, gibt es beim nächsten Mal mehr Gewicht.'};
@@ -324,24 +344,39 @@ function phase(dateStr){
   return {wk,sets:3,cLo:8,cHi:10,...iso,label:'Aufbau',note:'Woche '+wk+': 3 Sätze. Grundübungen 8–10 Wdh., kleine Übungen und Bauch 12–15. Schaffst du überall die obere Zahl, gibt es beim nächsten Mal mehr Gewicht.'};
 }
 function exPh(id,ph){const m=EXERCISES[id].main;return Object.assign({},ph,m?{lo:ph.cLo,hi:ph.cHi}:{lo:ph.iLo,hi:ph.iHi})}
+// Sätze pro Übung: aus dem Plan, sonst aus der Phase. In der leichten Woche etwa die Hälfte.
+function setsFor(day,id,ph){const n=PLANS[day].sets?PLANS[day].sets[id]:ph.sets;return ph.deload?Math.max(1,EXERCISES[id].main?Math.ceil(n/2):Math.floor(n/2)):n}
+const restFor=id=>focusPlan()&&EXERCISES[id].main?Math.max(120,S.profile.restSec):S.profile.restSec;
 const doneWorkouts=()=>S.workouts.filter(w=>w.done).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.t||0)-(b.t||0));
 function nextDay(){const k=planKeys(),d=doneWorkouts().filter(w=>k.includes(w.day));if(!d.length)return k[0];return k[(k.indexOf(d[d.length-1].day)+1)%k.length]}
-function lastFor(exId){const d=doneWorkouts();for(let i=d.length-1;i>=0;i--){const e=d[i].exercises.find(x=>x.id===exId&&x.sets.some(s=>s.done));if(e)return {date:d[i].date,sets:e.sets.filter(s=>s.done)}}return null}
-function suggest(exId,ph){
+function lastFor(exId){
+  const ids=histIds(exId),find=w=>w.exercises.find(x=>ids.includes(x.id)&&x.sets.some(s=>s.done)),d=doneWorkouts().reverse(),hit=w=>!!find(w);
+  const w=d.find(x=>!x.deload&&hit(x))||d.find(hit); // leichte Wochen zählen nicht für die Steigerung
+  if(!w)return null;const e=find(w);return {date:w.date,day:w.day,id:e.id,sets:e.sets.filter(s=>s.done)};
+}
+function suggest(exId,ph,day){
   ph=exPh(exId,ph);const ex=EXERCISES[exId],last=lastFor(exId);
   if(!last)return {w:'',r:ex.time?20:ph.hi,text:ex.time?'Starte mit 20–30 Sekunden.':ex.bw?'Ohne Zusatzgewicht, langsam hoch und runter.':'Erstes Mal: wähle ein Gewicht, mit dem '+ph.hi+' Wdh. locker gehen.'};
-  const sets=last.sets,topW=Math.max(...sets.map(s=>+s.w||0));
-  const allTop=sets.length>=ph.sets&&sets.every(s=>(+s.r||0)>=ph.hi);
-  const lastTxt=sets.map(s=>(ex.time?'':fmt(+s.w||0)+'×')+(s.r||0)+(ex.time?' s':'')).join(', ');
-  if(ex.bw){const best=Math.max(...sets.map(s=>+s.r||0));return {w:'',r:Math.min(ph.hi,best+1),text:'Letztes Mal ('+fmtDate(last.date)+'): '+lastTxt+'. Ohne Gewicht, 1 Wdh. mehr. Wird es leicht, eine Hantelscheibe vor die Brust nehmen.'}}
-  if(ex.time){const best=Math.max(...sets.map(s=>+s.r||0));return {w:0,r:best+5,text:'Letztes Mal ('+fmtDate(last.date)+'): '+lastTxt+'. Heute: +5 Sekunden.'}}
-  if(allTop)return {w:r1(topW+ex.inc),r:ph.lo,up:true,text:'Letztes Mal ('+fmtDate(last.date)+'): '+lastTxt+'. Alle Sätze geschafft, also heute '+fmt(topW+ex.inc)+' kg.'};
-  return {w:topW,r:Math.min(ph.hi,Math.max(...sets.map(s=>+s.r||0))+1),text:'Letztes Mal ('+fmtDate(last.date)+'): '+lastTxt+'. Gleiches Gewicht, versuch 1 Wdh. mehr.'};
+  const sets=last.sets,best=Math.max(...sets.map(s=>+s.r||0));
+  const lastTxt=sets.map(s=>(ex.time?'':fmt(+s.w||0)+'×')+(s.r||0)+(ex.time?' s':'')).join(', '),pre='Letztes Mal ('+fmtDate(last.date)+'): '+lastTxt+'. ';
+  // Arbeitsgewicht: mittleres Gewicht der Sätze (bei gerader Anzahl das leichtere), damit ein einzelner schwerer Satz nicht alles hochzieht.
+  const ws=sets.map(s=>+s.w||0).sort((a,b)=>a-b),workW=ws[Math.floor((ws.length-1)/2)],mixed=ws[0]!==ws[ws.length-1];
+  // Beim Wechsel vom alten Kreuzheben-Eintrag: höchstes Gewicht halten, erst danach steigern.
+  if(last.id==='rdl'&&exId==='hyperg'){const top=ws[ws.length-1];return {w:top,r:ph.lo,text:pre+'Heute '+fmt(top)+' kg in allen Sätzen, '+ph.lo+'–'+ph.hi+' Wdh.'}}
+  if(ph.deload){const r=ex.time?best:ph.lo;return {w:ex.time?0:ex.bw?'':workW,r,text:pre+'Leichte Woche: '+(ex.time?'gleiche Zeit':ex.bw?'nur '+r+' Wdh.':'gleiches Gewicht, nur '+r+' Wdh.')+', weniger Sätze.'}}
+  if(ex.bw)return {w:'',r:Math.min(ph.hi,best+1),text:pre+'Ohne Gewicht, 1 Wdh. mehr. Wird es leicht, eine Hantelscheibe vor die Brust nehmen.'};
+  if(ex.time)return {w:0,r:best+5,text:pre+'Heute: +5 Sekunden.'};
+  // Dieselbe Übung kann je Tag 3 oder 4 Sätze haben: es zählt, was beim letzten Mal geplant war.
+  const need=Math.min(setsFor(day,exId,ph),(PLANS[last.day].sets||{})[exId]||3);
+  const allTop=sets.length>=need&&sets.every(s=>(+s.w||0)>=workW&&(+s.r||0)>=ph.hi);
+  if(allTop)return {w:r1(workW+ex.inc),r:ph.lo,up:true,text:pre+'Alle Sätze geschafft, also heute '+fmt(workW+ex.inc)+' kg'+(mixed?' in allen Sätzen':'')+'.'};
+  if(mixed)return {w:workW,r:Math.min(ph.hi,Math.max(...sets.filter(s=>(+s.w||0)===workW).map(s=>+s.r||0))+1),text:pre+'Heute '+fmt(workW)+' kg in allen Sätzen.'};
+  return {w:workW,r:Math.min(ph.hi,best+1),text:pre+'Gleiches Gewicht, versuch 1 Wdh. mehr.'};
 }
 function startWorkout(day){
   const ph=phase(today());
-  S.active={id:uid(),date:today(),t:Date.now(),day,done:false,cardio:false,
-    exercises:PLANS[day].ex.map(id=>{const s=suggest(id,ph);return {id,sets:Array.from({length:ph.sets},()=>({w:s.w===''?'':s.w,r:s.r,done:false}))}})};
+  S.active={id:uid(),date:today(),t:Date.now(),day,done:false,cardio:false,...(ph.deload?{deload:true}:{}),
+    exercises:PLANS[day].ex.map(id=>{const s=suggest(id,ph,day);return {id,sets:Array.from({length:setsFor(day,id,ph)},()=>({w:s.w===''?'':s.w,r:s.r,done:false}))}})};
   save();render();
 }
 const e1rm=(w,r)=>w*(1+r/30);
@@ -456,8 +491,8 @@ VIEWS.training=()=>{
   if(S.active)return activeWorkoutView();
   const nd=nextDay();
   const hist=doneWorkouts().slice(-8).reverse();
-  const planCard=k=>{const pl=PLANS[k];return `<div class="card"><div class="row between"><h3>${pl.name}</h3>${k===nd?'<span class="chip">als Nächstes</span>':''}</div><div class="list">${pl.ex.map(e=>{const s=suggest(e,ph);const ex=EXERCISES[e];return `<div class="li"><span class="row" style="flex-wrap:nowrap;gap:6px;min-width:0">${infoBtn(e)}<span class="name">${esc(ex.n)}</span></span><span class="small muted num" style="text-align:right;flex:none">${ph.sets}×${ex.time?'Zeit':exPh(e,ph).lo+'–'+exPh(e,ph).hi}${s.w!==''&&!ex.time?' · '+fmt(s.w)+' kg':''}</span></div>`}).join('')}<div class="li"><span class="name small">Aufwärmen: ${esc(WARMUP[warmKey(k)].slice(1).map(t=>t.replace(/ \(.*\)/,'')).join(', '))}</span></div><div class="li"><span class="name small">Ausdauer: ${esc(pl.cardio)}</span></div></div><button class="${k===nd?'primary':''}" data-act="start" data-day="${k}">${pl.name} starten</button></div>`};
-  return `<div class="card"><span class="eyebrow">Dein Plan · Phase „${ph.label}“</span><p style="margin:0">${ph.note}</p><p class="small muted" style="margin:0">Split über 3 Tage: ${planKeys().map(k=>PLANS[k].name).join(', ')}. Nach drei Trainings ist jede Muskelgruppe einmal dran, Bauch und Ausdauer sind in jedem Training. Trainierst du mal nur 2×, geht es nächste Woche einfach mit dem nächsten Tag weiter. Jede Einheit dauert etwa 60–70 Minuten inkl. Aufwärmen. Pause zwischen den Sätzen: ${p.restSec} s.</p></div>
+  const planCard=k=>{const pl=PLANS[k];return `<div class="card"><div class="row between"><h3>${pl.name}</h3>${k===nd?'<span class="chip">als Nächstes</span>':''}</div><div class="list">${pl.ex.map(e=>{const s=suggest(e,ph,k);const ex=EXERCISES[e];return `<div class="li"><span class="row" style="flex-wrap:nowrap;gap:6px;min-width:0">${infoBtn(e)}<span class="name">${esc(ex.n)}</span></span><span class="small muted num" style="text-align:right;flex:none">${setsFor(k,e,ph)}×${ex.time?'Zeit':exPh(e,ph).lo+'–'+exPh(e,ph).hi}${s.w!==''&&!ex.time?' · '+fmt(s.w)+' kg':''}</span></div>`}).join('')}<div class="li"><span class="name small">Aufwärmen: ${esc(WARMUP[warmKey(k)].slice(1).map(t=>t.replace(/ \(.*\)/,'')).join(', '))}</span></div><div class="li"><span class="name small">Ausdauer: ${esc(pl.cardio)}</span></div></div><button class="${k===nd?'primary':''}" data-act="start" data-day="${k}">${pl.name} starten</button></div>`};
+  return `<div class="card"><span class="eyebrow">Dein Plan · Phase „${ph.label}“</span><p style="margin:0">${ph.note}</p><p class="small muted" style="margin:0">${focusPlan()?`3 Tage im Wechsel: ${planKeys().map(k=>PLANS[k].name).join(', ')}. Rücken und Bauch sind in jedem Training dran, Ausdauer immer erst nach dem Krafttraining. Trainierst du mal nur 2×, geht es nächste Woche einfach mit dem nächsten Tag weiter. Pause: ${fmt(restFor('bank')/60)} min bei Grundübungen, ${p.restSec} s bei kleinen Übungen. Jede 6. Woche ist leichter.`:`Split über 3 Tage: ${planKeys().map(k=>PLANS[k].name).join(', ')}. Nach drei Trainings ist jede Muskelgruppe einmal dran, Bauch und Ausdauer sind in jedem Training. Trainierst du mal nur 2×, geht es nächste Woche einfach mit dem nächsten Tag weiter. Jede Einheit dauert etwa 60–70 Minuten inkl. Aufwärmen. Pause zwischen den Sätzen: ${p.restSec} s.`}</p></div>
   ${(()=>{const k=planKeys(),i=k.indexOf(nd);return k.slice(i).concat(k.slice(0,i)).map(planCard).join('')})()}
   <div class="card"><h3>Letzte Trainings</h3>${hist.length?`<div class="list">${hist.map(w=>{const vol=w.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+(+s.w||0)*(+s.r||0),0),0);return `<div class="li"><span class="name">${fmtDate(w.date)} · ${PLANS[w.day].name}</span><span class="small muted num">${Math.round(vol).toLocaleString('de-CH')} kg Volumen</span></div>`}).join('')}</div>`:`<div class="empty">Noch kein Training gespeichert. Ab dem ${fmtDate(p.startDate)} geht’s los.</div>`}</div>`;
 };
@@ -466,7 +501,7 @@ function activeWorkoutView(){
   const total=a.exercises.reduce((n,e)=>n+e.sets.length,0),done=a.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.done).length,0);
   return `<div class="card"><div class="row between"><div><span class="eyebrow">Läuft · ${fmtDate(a.date)}</span><h2>${pl.name}</h2></div><span class="chip num">${done}/${total} Sätze</span></div><div class="bar"><i style="width:${done/total*100}%;background:var(--ok)"></i></div></div>
   <div class="card"><div class="row between"><h3>Aufwärmen</h3><span class="small muted num">ca. 8–10 min</span></div><div class="list">${WARMUP[warmKey(a.day)].map((t,i)=>`<label class="li" style="flex-direction:row;color:var(--ink);font-size:15px"><span class="name">${esc(t)}</span><input type="checkbox" style="width:24px;min-height:24px;flex:none" data-act="warm" data-i="${i}" ${(a.warm||{})[i]?'checked':''}></label>`).join('')}</div><div class="hint">Danach bei der ersten Übung 1–2 lockere Aufwärmsätze (nicht eintragen). Kein langes Dehnen vor dem Training.</div></div>
-  <div class="card">${a.exercises.map((e,ei)=>{const ex=EXERCISES[e.id],s=suggest(e.id,ph);return `<div class="ex"><div class="row between" style="flex-wrap:nowrap"><h3>${esc(ex.n)}</h3><span class="row" style="flex-wrap:nowrap;gap:6px">${s.up?'<span class="chip ok">schwerer</span>':''}${infoBtn(e.id)}</span></div><div class="hint">${esc(s.text)}${ex.per?' Gewicht '+ex.per+'.':''}</div>${ei===0&&!ex.time&&!ex.bw?`<div class="hint"><b>Aufwärmsätze:</b> ${+s.w>0?fmt(Math.round(s.w*0.5/ (ex.inc||2.5))*(ex.inc||2.5))+' kg × 10, dann '+fmt(Math.round(s.w*0.75/(ex.inc||2.5))*(ex.inc||2.5))+' kg × 5':'ca. 50 % × 10, dann 75 % × 5'}</div>`:''}
+  <div class="card">${a.exercises.map((e,ei)=>{const ex=EXERCISES[e.id],s=suggest(e.id,ph,a.day);return `<div class="ex"><div class="row between" style="flex-wrap:nowrap"><h3>${esc(ex.n)}</h3><span class="row" style="flex-wrap:nowrap;gap:6px">${s.up?'<span class="chip ok">schwerer</span>':''}${infoBtn(e.id)}</span></div><div class="hint">${esc(s.text)}${ex.per?' Gewicht '+ex.per+'.':''}${ex.hint?' '+ex.hint:''}${focusPlan()&&ex.main?' Pause: '+fmt(restFor(e.id)/60)+' min.':''}</div>${ei===0&&!ex.time&&!ex.bw?`<div class="hint"><b>Aufwärmsätze:</b> ${+s.w>0?fmt(Math.round(s.w*0.5/ (ex.inc||2.5))*(ex.inc||2.5))+' kg × 10, dann '+fmt(Math.round(s.w*0.75/(ex.inc||2.5))*(ex.inc||2.5))+' kg × 5':'ca. 50 % × 10, dann 75 % × 5'}</div>`:''}
     <div class="setrow small muted"><span></span><span style="text-align:center">${ex.time?'—':'kg'}</span><span style="text-align:center">${ex.time?'Sek.':'Wdh.'}</span><span></span></div>
     ${e.sets.map((st,si)=>`<div class="setrow"><span class="n">${si+1}</span><input type="number" inputmode="decimal" step="0.5" id="w-${ei}-${si}" data-act="set-w" data-e="${ei}" data-s="${si}" value="${st.w}" ${ex.time?'disabled':''} aria-label="Gewicht Satz ${si+1}"><input type="number" inputmode="numeric" id="r-${ei}-${si}" data-act="set-r" data-e="${ei}" data-s="${si}" value="${st.r}" aria-label="Wiederholungen Satz ${si+1}"><button class="check ${st.done?'on':''}" data-act="set-done" data-e="${ei}" data-s="${si}" aria-label="Satz ${si+1} erledigt">✓</button></div>`).join('')}
     <div class="row"><button class="ghost small" data-act="set-add" data-e="${ei}">+ Satz</button>${e.sets.length>1?`<button class="ghost small" data-act="set-rm" data-e="${ei}">− Satz</button>`:''}</div></div>`}).join('')}</div>
@@ -536,7 +571,7 @@ VIEWS.verlauf=()=>{
   const seg=`<div class="seg" role="group" aria-label="Diagramm">${[['gewicht','Gewicht'],['umfang','Umfänge'],['kraft','Kraft'],['kalorien','Kalorien']].map(([k,l])=>`<button data-act="vsub" data-k="${k}" aria-pressed="${sub.verlauf===k}">${l}</button>`).join('')}</div>`;
   if(sub.verlauf==='gewicht'){const pts=S.body.filter(x=>x.weight).sort((a,b)=>a.date<b.date?-1:1).map(x=>({x:+parse(x.date),y:x.weight}));chart=`<h3>Gewicht (kg)</h3>${lineChart(pts,{avg:true})}<div class="hint">Gestrichelt: 7-Tage-Durchschnitt. Der zählt mehr als einzelne Tage.</div>`}
   else if(sub.verlauf==='umfang'){const ptsW=S.body.filter(x=>x.waist).sort((a,b)=>a.date<b.date?-1:1).map(x=>({x:+parse(x.date),y:x.waist}));const ptsA=S.body.filter(x=>x.arm).sort((a,b)=>a.date<b.date?-1:1).map(x=>({x:+parse(x.date),y:x.arm}));chart=`<h3>Bauchumfang (cm)</h3>${lineChart(ptsW,{color:'var(--fat)'})}<h3>Armumfang (cm)</h3>${lineChart(ptsA,{color:'var(--protein)'})}`}
-  else if(sub.verlauf==='kraft'){const used=Object.keys(EXERCISES).filter(k=>!EXERCISES[k].time&&!EXERCISES[k].bw);const pts=wo.map(w=>{const e=w.exercises.find(x=>x.id===sub.ex);if(!e)return null;const best=Math.max(0,...e.sets.filter(s=>s.done&&+s.w>0).map(s=>e1rm(+s.w,+s.r)));return best?{x:+parse(w.date)+(w.t||0)%864e5,y:r1(best)}:null}).filter(Boolean);chart=`<label>Übung<select data-act="vex">${used.map(k=>`<option value="${k}" ${k===sub.ex?'selected':''}>${esc(EXERCISES[k].n)}</option>`).join('')}</select></label><h3>Geschätztes Maximalgewicht (kg)</h3>${lineChart(pts,{color:'var(--ok)'})}<div class="hint">Aus deinem besten Satz berechnet (Epley-Formel). Steigt die Linie, wirst du stärker.</div>`}
+  else if(sub.verlauf==='kraft'){if(focusPlan()&&sub.ex==='bank')sub.ex='brustpresse';const used=Object.keys(EXERCISES).filter(k=>!EXERCISES[k].time&&!EXERCISES[k].bw&&!(focusPlan()&&Object.values(OLD_IDS).includes(k)));const pts=wo.map(w=>{const e=w.exercises.find(x=>histIds(sub.ex).includes(x.id));if(!e)return null;const best=Math.max(0,...e.sets.filter(s=>s.done&&+s.w>0).map(s=>e1rm(+s.w,+s.r)));return best?{x:+parse(w.date)+(w.t||0)%864e5,y:r1(best)}:null}).filter(Boolean);chart=`<label>Übung<select data-act="vex">${used.map(k=>`<option value="${k}" ${k===sub.ex?'selected':''}>${esc(EXERCISES[k].n)}</option>`).join('')}</select></label><h3>Geschätztes Maximalgewicht (kg)</h3>${lineChart(pts,{color:'var(--ok)'})}<div class="hint">Aus deinem besten Satz berechnet (Epley-Formel). Steigt die Linie, wirst du stärker.${EXERCISES[sub.ex].plates?' Nur mit den Scheiben gerechnet, ohne Stange.':''}</div>`}
   else{const last=[...Array(14)].map((_,i)=>addDays(d,i-13));const pts=last.map(x=>({x:+parse(x),y:sumItems((S.food[x]||{items:[]}).items).kcal})).filter(p=>p.y>0);chart=`<h3>Kalorien, letzte 14 Tage</h3>${lineChart(pts,{color:'var(--carbs)'})}<div class="hint">Ziel: ${t.kcal} kcal pro Tag.</div>`}
   return week+`<div class="card">${seg}${chart}</div>`;
 };
@@ -662,12 +697,12 @@ document.addEventListener('click',async ev=>{
     case 'open-settings':settingsSheet();break;
     case 'close':closeSheet();break;
     case 'info':infoSheet(ds.id);break;
-    case 'ob-fabio':fresh=false;save();closeSheet();render();toast('Hallo Fabio!');break;
+    case 'ob-fabio':S.profile.plan='ober';fresh=false;save();closeSheet();render();toast('Hallo Fabio!');break;
     case 'ob-alisha':{const d=defaults();Object.assign(d.profile,{name:'Alisha',sex:'w',age:37,height:168,weight:95,goalWeight:75,level:'einsteiger',goal:'abnehmen',activity:1.4,waterGoal:2500,supps:suppDefaults('w')});d.body=[{id:uid(),date:today(),weight:95}];S=d;fresh=false;save();closeSheet();render();toast('Hallo Alisha!');break}
     case 'ob-save':{const num=id=>parseFloat(String($(id).value).replace(',','.'));const n=$('#o-name').value.trim(),age=num('#o-age'),h=num('#o-height'),w=num('#o-weight');if(!n||!(age>10)||!(h>100)||!(w>30)){toast('Bitte Vorname, Alter, Grösse und Gewicht ausfüllen.');break}
       const d=defaults();Object.assign(d.profile,{name:n,sex:$('#o-sex').value,age,height:h,weight:w,goalWeight:num('#o-gw')||null,startDate:$('#o-start').value||d.profile.startDate,level:$('#o-level').value,goal:$('#o-goal').value,activity:1.4,supps:[],waterGoal:$('#o-sex').value==='w'?2500:3000});d.body=[{id:uid(),date:today(),weight:w}];S=d;fresh=false;save();closeSheet();render();toast('Profil angelegt. Willkommen, '+n+'!');break}
     case 'start':if(S.active){toast('Es läuft schon ein Training.');setTab('training');break}startWorkout(ds.day);setTab('training');break;
-    case 'set-done':{const s=S.active.exercises[+ds.e].sets[+ds.s];s.done=!s.done;save();render();if(s.done){const isLast=S.active.exercises.every(e=>e.sets.every(x=>x.done));if(!isLast)startTimer(S.profile.restSec)}break}
+    case 'set-done':{const s=S.active.exercises[+ds.e].sets[+ds.s];s.done=!s.done;save();render();if(s.done){const isLast=S.active.exercises.every(e=>e.sets.every(x=>x.done));if(!isLast)startTimer(restFor(S.active.exercises[+ds.e].id))}break}
     case 'set-add':{const e=S.active.exercises[+ds.e];const l=e.sets[e.sets.length-1];e.sets.push({w:l.w,r:l.r,done:false});save();render();break}
     case 'set-rm':{const e=S.active.exercises[+ds.e];e.sets.pop();save();render();break}
     case 'cardio':S.active.cardio=el.checked;save();break;
