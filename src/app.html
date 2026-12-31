@@ -175,6 +175,7 @@ const EXERCISES={
   ausfall:{main:true,n:'Ausfallschritte (Kurzhanteln)',inc:2,lower:true,per:'pro Hand'},
   curl:{n:'Bizeps-Curls (Kurzhanteln)',inc:1,per:'pro Hand'},
   trizeps:{n:'Trizepsdrücken am Kabel',inc:2.5},
+  trizepsseil:{n:'Trizepsdrücken mit Seil (Kabel)',inc:2.5},
   brustpresse:{main:true,n:'Brustpresse (Maschine)',inc:2.5},
   hipthrust:{main:true,n:'Hip Thrust (Maschine oder Langhantel)',inc:5,lower:true},
   goblet:{main:true,n:'Goblet Squat (Kurzhantel)',inc:2,lower:true},
@@ -209,7 +210,7 @@ const PLANS={
   EBS:{name:'Beine & Schultern',ex:['beinpresse','hipthrust','beinbeuger','abduktor','schultermasch','seitheben','plankb'],cardio:'15 min locker auf dem Velo'},
   // Oberkörper-Fokus: Satzzahl pro Übung statt pro Phase
   OA:{name:'Oberkörper A',ex:['brustpresse','latzug','schraeg','rudern','trizeps','hammer','kabelcrunch'],tips:{trizeps:'Spart Zeit: im Wechsel mit den Hammer-Curls.',hammer:'Spart Zeit: im Wechsel mit dem Trizepsdrücken.'},sets:{brustpresse:4,latzug:3,schraeg:3,rudern:3,trizeps:3,hammer:3,kabelcrunch:3},cardio:'15 min locker auf Velo oder Crosstrainer (Puls ca. 120–140, du kannst noch reden)'},
-  BR:{name:'Beine, Rücken & Bauch',ex:['beinpresse','hyperg','beinbeuger','khrudern','seitheben','beinheben','plankb'],sets:{beinpresse:3,hyperg:3,beinbeuger:3,khrudern:3,seitheben:3,beinheben:3,plankb:2},cardio:'15 min locker auf dem Velo, lockert die Beine'},
+  BR:{name:'Beine, Rücken & Bauch',ex:['beinpresse','hyperg','beinbeuger','khrudern','seitheben','kabelcurl','trizepsseil','beinheben','plankb'],tips:{kabelcurl:'Spart Zeit: im Wechsel mit dem Trizepsdrücken.',trizepsseil:'Spart Zeit: im Wechsel mit den Curls am Kabel.'},sets:{beinpresse:3,hyperg:3,beinbeuger:3,khrudern:3,seitheben:3,kabelcurl:2,trizepsseil:2,beinheben:3,plankb:2},cardio:'15 min locker auf dem Velo, lockert die Beine'},
   OB:{name:'Oberkörper B',ex:['latzug','schulter','rudern','butterfly','curl','ueberkopf','beinheben'],tips:{curl:'Spart Zeit: im Wechsel mit Trizeps über Kopf.',ueberkopf:'Spart Zeit: im Wechsel mit den Curls.'},sets:{latzug:4,schulter:3,rudern:3,butterfly:3,curl:3,ueberkopf:3,beinheben:3},cardio:'10 min Intervalle auf dem Rudergerät: 30 s zügig, 60 s locker'},
 };
 const WARM_PULSE='5 min locker auf Velo, Crosstrainer oder Rudergerät';
@@ -261,6 +262,7 @@ plank:['Plank',['Auf Unterarme und Fussspitzen stützen, Ellbogen unter den Schu
 seitstuetz:['Side_Bridge',['Seitlich auf einen Unterarm stützen, Ellbogen unter der Schulter.','Hüfte anheben, Körper in einer Linie.','Halten, dann Seite wechseln.'],['Hüfte nicht absinken lassen.','Zu schwer? Knie am Boden lassen.','Ruhig weiteratmen.']],
 };
 INFO.plankb=INFO.plank;
+INFO.trizepsseil=['Triceps_Pushdown_-_Rope_Attachment',['Seil am Kabelzug oben einhängen, beide Enden mit den Daumen nach oben greifen.','Aufrecht stehen, Ellbogen eng am Körper.','Nach unten strecken und das Seil unten leicht auseinanderziehen, langsam zurück bis ca. 90°.'],INFO.trizeps[2]];
 INFO.hyperg=[INFO.hyper[0],['Sitz und Polster so einstellen, dass die Drehachse auf Hüfthöhe ist.','Rücken ans Polster, Füsse fest abstützen, Bauch anspannen.','Oberkörper langsam nach hinten strecken, bis er mit den Beinen fast eine Linie bildet, dann kontrolliert zurück.'],['Nicht ins Hohlkreuz überstrecken.','Kein Schwung, das Gewicht nicht aufschlagen lassen.','Das Bild zeigt die Variante auf der Bank, die Bewegung ist ähnlich.']];
 // Lebensmittel pro 100 g: kcal, Protein, Kohlenhydrate, Fett, Standardportion (g), Einheit
 const FOODS=[
